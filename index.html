@@ -1049,7 +1049,7 @@ UPDATE gastos SET pagado_dueno = pagado, pagado_pareja = pagado WHERE es_compart
 
   <div class="inner-tabs">
     <button class="inner-tab active" onclick="innerTab('ahorro-pareja','bolsillos',event)">💰 Bolsillos</button>
-    <button class="inner-tab" onclick="innerTab('ahorro-pareja','iva',event);renderIvaDevoluciones()">🧾 IVA</button>
+    <button class="inner-tab" onclick="innerTab('ahorro-pareja','iva',event);loadIvaDevoluciones()">🧾 IVA</button>
   </div>
 
   <div id="ahorro-pareja-bolsillos" class="inner-section active">
@@ -4553,8 +4553,6 @@ async function loadCompartido() {
   const { data: ingresos } = await sb.from('ingresos').select('*').order('fecha', { ascending: false });
   // Vaquita
   const { data: vaquita } = await sb.from('vaquita').select('*').order('fecha', { ascending: false });
-  // IVA devoluciones
-  const { data: ivaDev } = await sb.from('iva_devoluciones').select('*').order('fecha', { ascending: false });
   // Gastos grupales (los que yo creé)
   const { data: grupales } = await sb.from('gastos_grupales').select('*').eq('user_id', currentUser.id).order('fecha', { ascending: false });
   const { data: grupalesPart } = await sb.from('gastos_grupales_participantes').select('*').eq('user_id', currentUser.id);
@@ -4578,7 +4576,6 @@ async function loadCompartido() {
   dbCompartido.gastos = gastos || [];
   dbCompartido.ingresos = ingresos || [];
   dbCompartido.vaquita = vaquita || [];
-  dbCompartido.ivaDevoluciones = ivaDev || [];
   dbCompartido.grupales = grupales || [];
   dbCompartido.grupalesParticipantes = grupalesPart || [];
   dbCompartido.grupalesParticipantesCuotas = grupalesPartCuotas || [];
@@ -5353,6 +5350,12 @@ async function deleteAhorroPareja(id) {
 // IVA DEVOLUCIONES
 // ============================================================
 
+async function loadIvaDevoluciones() {
+  const { data } = await sb.from('iva_devoluciones').select('*').order('fecha', { ascending: false });
+  dbCompartido.ivaDevoluciones = data || [];
+  renderIvaDevoluciones();
+}
+
 function renderIvaDevoluciones() {
   const all = dbCompartido.ivaDevoluciones || [];
   const ingresos = all.filter(v => v.tipo === 'ingreso').reduce((s, v) => s + v.monto, 0);
@@ -5394,8 +5397,7 @@ async function addIvaDevolucion() {
   if (error) { showToast('Error: ' + error.message, 'error'); return; }
   showToast('Movimiento agregado ✓');
   clearIvaForm();
-  await loadCompartido();
-  renderIvaDevoluciones();
+  await loadIvaDevoluciones();
 }
 
 function clearIvaForm() {
@@ -5430,8 +5432,7 @@ async function saveEditIva() {
   if (error) { showToast('Error: ' + error.message, 'error'); return; }
   closeModal('modal-edit-iva');
   showToast('Movimiento actualizado ✓');
-  await loadCompartido();
-  renderIvaDevoluciones();
+  await loadIvaDevoluciones();
 }
 
 async function deleteIvaDevolucion(id) {
