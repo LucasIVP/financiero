@@ -1047,6 +1047,13 @@ UPDATE gastos SET pagado_dueno = pagado, pagado_pareja = pagado WHERE es_compart
     <div><div class="section-title">💑 Ahorro Pareja</div><div style="color:var(--muted);font-size:13px;margin-top:2px">Fondos compartidos entre Lucas y Agustina</div></div>
   </div>
 
+  <div class="inner-tabs">
+    <button class="inner-tab active" onclick="innerTab('ahorro-pareja','bolsillos',event)">💰 Bolsillos</button>
+    <button class="inner-tab" onclick="innerTab('ahorro-pareja','iva',event);renderIvaDevoluciones()">🧾 IVA</button>
+  </div>
+
+  <div id="ahorro-pareja-bolsillos" class="inner-section active">
+
   <!-- Cards por bolsillo -->
   <div id="ap-bolsillos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px"></div>
 
@@ -1094,6 +1101,42 @@ UPDATE gastos SET pagado_dueno = pagado, pagado_pareja = pagado WHERE es_compart
     </div>
     <div id="ap-empty" class="empty-state" style="display:none">Sin movimientos todavía</div>
   </div>
+  </div><!-- /ahorro-pareja-bolsillos -->
+
+  <div id="ahorro-pareja-iva" class="inner-section">
+    <div class="grid-3" id="iva-kpis" style="margin-bottom:24px"></div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div style="font-weight:600;margin-bottom:14px">➕ Registrar movimiento IVA</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Fecha</label><input type="date" id="iva-fecha"></div>
+        <div class="form-group"><label>Tipo</label>
+          <select id="iva-tipo">
+            <option value="ingreso">💚 Ingreso (devuelven IVA)</option>
+            <option value="gasto">🔴 Gasto (uso del efectivo)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Monto (ARS)</label><input type="number" id="iva-monto" placeholder="0" min="0"></div>
+        <div class="form-group"><label>Descripción</label><input type="text" id="iva-desc" placeholder="Ej: IVA supermercado / Milanesas"></div>
+        <div class="form-group"><label>Notas</label><input type="text" id="iva-notas" placeholder="Opcional"></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-add-iva" onclick="addIvaDevolucion()">+ Agregar</button>
+        <button class="btn btn-ghost" onclick="clearIvaForm()">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px">Movimientos IVA</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fecha</th><th>Descripción</th><th>Tipo</th><th>Quién</th><th>Monto</th><th></th></tr></thead>
+          <tbody id="iva-table-body"></tbody>
+        </table>
+      </div>
+      <div id="iva-empty" class="empty-state" style="display:none">Sin movimientos de IVA todavía</div>
+    </div>
+  </div><!-- /ahorro-pareja-iva -->
 </div>
 
 <!-- Modal editar Ahorro Pareja -->
@@ -1119,6 +1162,30 @@ UPDATE gastos SET pagado_dueno = pagado, pagado_pareja = pagado WHERE es_compart
     <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('modal-edit-ap')">Cancelar</button>
       <button class="btn btn-primary" id="btn-save-ap" onclick="saveEditAhorroPareja()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar IVA -->
+<div class="modal-overlay" id="modal-edit-iva">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">✏️ Editar movimiento IVA</span><button class="modal-close" onclick="closeModal('modal-edit-iva')">×</button></div>
+    <input type="hidden" id="eiva-id">
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <div class="form-group"><label>Fecha</label><input type="date" id="eiva-fecha"></div>
+      <div class="form-group"><label>Tipo</label>
+        <select id="eiva-tipo">
+          <option value="ingreso">💚 Ingreso</option>
+          <option value="gasto">🔴 Gasto</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Monto (ARS)</label><input type="number" id="eiva-monto" placeholder="0" min="0"></div>
+      <div class="form-group"><label>Descripción</label><input type="text" id="eiva-desc"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Notas</label><input type="text" id="eiva-notas" placeholder="Opcional"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modal-edit-iva')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-save-iva" onclick="saveEditIva()">Guardar cambios</button>
     </div>
   </div>
 </div>
@@ -1987,7 +2054,7 @@ function goTo(page){
   _fabPage=page;
   const fab=document.getElementById('fab-main');
   if(fab)fab.style.display=(page==='gastos'||page==='compras')?'flex':'none';
-  const renders={dashboard:renderDashboard,gastos:()=>{renderAtajosRapidos();renderGastos();initHistorialSelects();},ingresos:renderIngresos,tarjetas:()=>{renderTarjetas();renderPrestamos();},patrimonio:renderPatrimonio,compartido:()=>Promise.all([loadCompartido(),loadLimitesConjuntos()]).then(renderCompartido),'ahorro-pareja':()=>Promise.all([loadCompartido()]).then(()=>{document.getElementById('ap-fecha').value=new Date().toISOString().slice(0,10);renderAhorroPareja();}),config:renderConfig,compras:renderCompras};
+  const renders={dashboard:renderDashboard,gastos:()=>{renderAtajosRapidos();renderGastos();initHistorialSelects();},ingresos:renderIngresos,tarjetas:()=>{renderTarjetas();renderPrestamos();},patrimonio:renderPatrimonio,compartido:()=>Promise.all([loadCompartido(),loadLimitesConjuntos()]).then(renderCompartido),'ahorro-pareja':()=>Promise.all([loadCompartido()]).then(()=>{const hoy=new Date().toISOString().slice(0,10);document.getElementById('ap-fecha').value=hoy;document.getElementById('iva-fecha').value=hoy;renderAhorroPareja();}),config:renderConfig,compras:renderCompras};
   if(renders[page])renders[page]();
 }
 function openMoreDrawer(){document.getElementById('more-drawer').classList.add('open');document.getElementById('more-drawer-overlay').classList.add('open');}
@@ -4477,7 +4544,7 @@ async function init(){
 // Lee ingresos de tabla ingresos (ambos usuarios)
 // ============================================================
 
-let dbCompartido = { gastos: [], ingresos: [], vaquita: [], grupales: [], grupalesParticipantes: [], grupalesParticipantesCuotas: [], misParticipaciones: [], misParticipacionesCuotas: [], grupalesVinculados: [] };
+let dbCompartido = { gastos: [], ingresos: [], vaquita: [], ivaDevoluciones: [], grupales: [], grupalesParticipantes: [], grupalesParticipantesCuotas: [], misParticipaciones: [], misParticipacionesCuotas: [], grupalesVinculados: [] };
 
 async function loadCompartido() {
   // Gastos marcados como compartidos (todos los usuarios)
@@ -4486,6 +4553,8 @@ async function loadCompartido() {
   const { data: ingresos } = await sb.from('ingresos').select('*').order('fecha', { ascending: false });
   // Vaquita
   const { data: vaquita } = await sb.from('vaquita').select('*').order('fecha', { ascending: false });
+  // IVA devoluciones
+  const { data: ivaDev } = await sb.from('iva_devoluciones').select('*').order('fecha', { ascending: false });
   // Gastos grupales (los que yo creé)
   const { data: grupales } = await sb.from('gastos_grupales').select('*').eq('user_id', currentUser.id).order('fecha', { ascending: false });
   const { data: grupalesPart } = await sb.from('gastos_grupales_participantes').select('*').eq('user_id', currentUser.id);
@@ -4509,6 +4578,7 @@ async function loadCompartido() {
   dbCompartido.gastos = gastos || [];
   dbCompartido.ingresos = ingresos || [];
   dbCompartido.vaquita = vaquita || [];
+  dbCompartido.ivaDevoluciones = ivaDev || [];
   dbCompartido.grupales = grupales || [];
   dbCompartido.grupalesParticipantes = grupalesPart || [];
   dbCompartido.grupalesParticipantesCuotas = grupalesPartCuotas || [];
@@ -5275,6 +5345,102 @@ async function deleteAhorroPareja(id) {
     if (error) { showToast('Error: ' + error.message, 'error'); return; }
     dbCompartido.vaquita = dbCompartido.vaquita.filter(x => x.id !== id);
     renderAhorroPareja();
+    showToast('Movimiento eliminado');
+  });
+}
+
+// ============================================================
+// IVA DEVOLUCIONES
+// ============================================================
+
+function renderIvaDevoluciones() {
+  const all = dbCompartido.ivaDevoluciones || [];
+  const ingresos = all.filter(v => v.tipo === 'ingreso').reduce((s, v) => s + v.monto, 0);
+  const gastos   = all.filter(v => v.tipo === 'gasto').reduce((s, v) => s + v.monto, 0);
+  const saldo    = ingresos - gastos;
+
+  document.getElementById('iva-kpis').innerHTML = `
+    <div class="card"><div class="card-title">Saldo disponible</div><div class="card-value ${saldo >= 0 ? 'amount-positive' : 'amount-negative'}">${fmtARS(saldo)}</div></div>
+    <div class="card"><div class="card-title">Total recibido</div><div class="card-value amount-positive">${fmtARS(ingresos)}</div></div>
+    <div class="card"><div class="card-title">Total gastado</div><div class="card-value amount-negative">${fmtARS(gastos)}</div></div>`;
+
+  const tbody = document.getElementById('iva-table-body');
+  const empty = document.getElementById('iva-empty');
+  if (all.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = all.map(v => {
+    const esMio = v.registrado_por === currentUser.id;
+    return `<tr>
+      <td style="color:var(--muted)">${v.fecha}</td>
+      <td style="font-weight:500">${v.descripcion}</td>
+      <td><span class="badge" style="background:${v.tipo==='ingreso'?'rgba(0,212,170,0.1)':'rgba(255,77,109,0.1)'};color:${v.tipo==='ingreso'?'var(--green)':'var(--red)'}">${v.tipo==='ingreso'?'ingreso':'gasto'}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${esMio ? 'Lucas' : 'Agustina'}</td>
+      <td style="font-weight:600;color:${v.tipo==='ingreso'?'var(--green)':'var(--red)'}">${fmtARS(v.monto)}</td>
+      <td style="display:flex;gap:6px">${esMio ? `<button class="del-btn" onclick="openEditIva('${v.id}')" title="Editar" style="opacity:.7">✏️</button><button class="del-btn" onclick="deleteIvaDevolucion('${v.id}')">🗑</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function addIvaDevolucion() {
+  const fecha = document.getElementById('iva-fecha').value;
+  const tipo  = document.getElementById('iva-tipo').value;
+  const monto = parseFloat(document.getElementById('iva-monto').value);
+  const desc  = document.getElementById('iva-desc').value.trim();
+  const notas = document.getElementById('iva-notas').value.trim();
+  if (!fecha || !desc || isNaN(monto) || monto <= 0) { showToast('Completá fecha, descripción y monto', 'error'); return; }
+  setBtnLoading('btn-add-iva', true);
+  const { error } = await sb.from('iva_devoluciones').insert({ fecha, tipo, monto, descripcion: desc, notas, registrado_por: currentUser.id });
+  setBtnLoading('btn-add-iva', false);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  showToast('Movimiento agregado ✓');
+  clearIvaForm();
+  await loadCompartido();
+  renderIvaDevoluciones();
+}
+
+function clearIvaForm() {
+  ['iva-desc','iva-monto','iva-notas'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('iva-tipo').value = 'ingreso';
+  document.getElementById('iva-fecha').value = new Date().toISOString().slice(0,10);
+}
+
+function openEditIva(id) {
+  const v = dbCompartido.ivaDevoluciones.find(x => x.id === id);
+  if (!v) return;
+  document.getElementById('eiva-id').value = id;
+  document.getElementById('eiva-fecha').value = v.fecha;
+  document.getElementById('eiva-tipo').value = v.tipo;
+  document.getElementById('eiva-monto').value = v.monto;
+  document.getElementById('eiva-desc').value = v.descripcion || '';
+  document.getElementById('eiva-notas').value = v.notas || '';
+  openModal('modal-edit-iva');
+}
+
+async function saveEditIva() {
+  const id    = document.getElementById('eiva-id').value;
+  const fecha = document.getElementById('eiva-fecha').value;
+  const tipo  = document.getElementById('eiva-tipo').value;
+  const monto = parseFloat(document.getElementById('eiva-monto').value);
+  const descripcion = document.getElementById('eiva-desc').value.trim();
+  const notas = document.getElementById('eiva-notas').value.trim();
+  if (!fecha || !descripcion || isNaN(monto) || monto <= 0) { showToast('Completá fecha, descripción y monto', 'error'); return; }
+  setBtnLoading('btn-save-iva', true);
+  const { error } = await sb.from('iva_devoluciones').update({ fecha, tipo, monto, descripcion, notas }).eq('id', id);
+  setBtnLoading('btn-save-iva', false);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('modal-edit-iva');
+  showToast('Movimiento actualizado ✓');
+  await loadCompartido();
+  renderIvaDevoluciones();
+}
+
+async function deleteIvaDevolucion(id) {
+  const v = dbCompartido.ivaDevoluciones.find(x => x.id === id);
+  confirmarEliminar(v?.descripcion || 'este movimiento', 'Se eliminará este movimiento de IVA. Esta acción no se puede deshacer.', async () => {
+    const { error } = await sb.from('iva_devoluciones').delete().eq('id', id);
+    if (error) { showToast('Error al eliminar', 'error'); return; }
+    dbCompartido.ivaDevoluciones = dbCompartido.ivaDevoluciones.filter(x => x.id !== id);
+    renderIvaDevoluciones();
     showToast('Movimiento eliminado');
   });
 }
