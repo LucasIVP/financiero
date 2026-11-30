@@ -317,7 +317,6 @@
       </select>
       <div class="month-selector"><select id="g-month" onchange="onGlobalMesChange('g-month','g-year',renderGastos)"></select><select id="g-year" onchange="onGlobalMesChange('g-month','g-year',renderGastos)"></select></div>
     </div>
-    <div id="gastos-atajos" style="margin-bottom:16px"></div>
     <div class="card" id="inline-nuevo-gasto" style="margin-bottom:20px">
       <div style="font-weight:600;margin-bottom:14px">Nuevo gasto</div>
       <div class="form-grid">
@@ -1328,7 +1327,6 @@ UPDATE gastos SET pagado_dueno = pagado, pagado_pareja = pagado WHERE es_compart
 <div class="modal-overlay" id="modal-nuevo-gasto">
   <div class="modal">
     <div class="modal-header"><span class="modal-title">💸 Nuevo gasto</span><button class="modal-close" onclick="closeModal('modal-nuevo-gasto')">×</button></div>
-    <div id="modal-gasto-atajos" style="margin-bottom:12px"></div>
     <div class="form-grid">
       <div class="form-group"><label>Fecha</label><input type="date" id="gm-fecha"></div>
       <div class="form-group"><label>Descripción</label><input type="text" id="gm-desc" placeholder="Ej: Supermercado"></div>
@@ -2054,7 +2052,7 @@ function goTo(page){
   _fabPage=page;
   const fab=document.getElementById('fab-main');
   if(fab)fab.style.display=(page==='gastos'||page==='compras')?'flex':'none';
-  const renders={dashboard:renderDashboard,gastos:()=>{renderAtajosRapidos();renderGastos();initHistorialSelects();},ingresos:renderIngresos,tarjetas:()=>{renderTarjetas();renderPrestamos();},patrimonio:renderPatrimonio,compartido:()=>Promise.all([loadCompartido(),loadLimitesConjuntos()]).then(renderCompartido),'ahorro-pareja':()=>Promise.all([loadCompartido()]).then(()=>{const hoy=new Date().toISOString().slice(0,10);document.getElementById('ap-fecha').value=hoy;document.getElementById('iva-fecha').value=hoy;renderAhorroPareja();}),config:renderConfig,compras:renderCompras};
+  const renders={dashboard:renderDashboard,gastos:()=>{renderGastos();initHistorialSelects();},ingresos:renderIngresos,tarjetas:()=>{renderTarjetas();renderPrestamos();},patrimonio:renderPatrimonio,compartido:()=>Promise.all([loadCompartido(),loadLimitesConjuntos()]).then(renderCompartido),'ahorro-pareja':()=>Promise.all([loadCompartido()]).then(()=>{const hoy=new Date().toISOString().slice(0,10);document.getElementById('ap-fecha').value=hoy;document.getElementById('iva-fecha').value=hoy;renderAhorroPareja();}),config:renderConfig,compras:renderCompras};
   if(renders[page])renders[page]();
 }
 function openMoreDrawer(){document.getElementById('more-drawer').classList.add('open');document.getElementById('more-drawer-overlay').classList.add('open');}
@@ -2081,9 +2079,6 @@ function openModal(id){
   if(id==='modal-nuevo-gasto'){
     const f=document.getElementById('gm-fecha');
     if(f&&!f.value)f.value=new Date().toISOString().slice(0,10);
-    // populate atajos en el modal
-    const atDiv=document.getElementById('modal-gasto-atajos');
-    if(atDiv)atDiv.innerHTML=document.getElementById('gastos-atajos')?.innerHTML||'';
   }
 }
 function closeModal(id){document.getElementById(id).classList.remove('open');}
@@ -4463,42 +4458,6 @@ function toggleTheme(){
   try{renderInversiones();}catch(e){}
   try{renderPatrimonio();}catch(e){}
   try{renderAnalisis();}catch(e){}
-}
-
-// ATAJOS RÁPIDOS
-function renderAtajosRapidos(){
-  const el=document.getElementById('gastos-atajos');
-  if(!el)return;
-  // Top 6 gastos más frecuentes de los últimos 3 meses (desc + cat + medio, excluyendo suscripciones y cuotas)
-  const hoy=new Date(),m=hoy.getMonth(),y=hoy.getFullYear();
-  const hace3m=[];for(let k=0;k<3;k++){let mm=m-k,yy=y;if(mm<0){mm+=12;yy--;}hace3m.push(...filterByMonth(db.gastos,mm,yy));}
-  const freq={};
-  hace3m.filter(g=>!g.recurrente&&!g.plan_id&&g.desc).forEach(g=>{
-    const key=`${g.desc}||${g.cat}||${g.medio||'efectivo'}||${g.moneda||'ARS'}`;
-    freq[key]=(freq[key]||0)+1;
-  });
-  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  if(top.length===0){el.innerHTML='';return;}
-  el.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <span style="font-size:12px;color:var(--muted);white-space:nowrap">Atajos:</span>
-    ${top.map(([key,n])=>{
-      const[desc,cat,medio,moneda]=key.split('||');
-      const catObj=db.categorias.find(c=>c.name===cat)||{emoji:'📄'};
-      return`<button class="tag" style="cursor:pointer;border-color:var(--accent);color:var(--text)" onclick="rellenarAtajo(${JSON.stringify({desc,cat,medio,moneda})})" title="Usado ${n}x en últimos 3 meses">${catObj.emoji} ${desc}</button>`;
-    }).join('')}
-  </div>`;
-}
-function rellenarAtajo(a){
-  const fd=document.getElementById('g-fecha');
-  if(!fd.value)fd.value=new Date().toISOString().slice(0,10);
-  document.getElementById('g-desc').value=a.desc;
-  document.getElementById('g-cat').value=a.cat;
-  onCatChangeGasto();
-  document.getElementById('g-medio').value=a.medio;
-  toggleCuotasFields('g');
-  const mon=document.getElementById('g-moneda');
-  if(mon)mon.value=a.moneda||'ARS';
-  document.getElementById('g-monto').focus();
 }
 
 // INIT
